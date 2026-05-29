@@ -1,6 +1,10 @@
-# 项目上下文
+# AGENTS.md
 
-### 版本技术栈
+## 项目概览
+
+AIPulse 是一个 AI 工具新闻资讯网站，提供大模型、图像生成、编程助手、效率工具和行业动态等分类的新闻资讯浏览。采用编辑式排版风格，深靛蓝主色 + 亮青强调色的配色方案。
+
+## 版本技术栈
 
 - **Framework**: Next.js 16 (App Router)
 - **Core**: React 19
@@ -11,55 +15,62 @@
 ## 目录结构
 
 ```
-├── public/                 # 静态资源
-├── scripts/                # 构建与启动脚本
-│   ├── build.sh            # 构建脚本
-│   ├── dev.sh              # 开发环境启动脚本
-│   ├── prepare.sh          # 预处理脚本
-│   └── start.sh            # 生产环境启动脚本
+├── public/                    # 静态资源
 ├── src/
-│   ├── app/                # 页面路由与布局
-│   ├── components/ui/      # Shadcn UI 组件库
-│   ├── hooks/              # 自定义 Hooks
-│   ├── lib/                # 工具库
-│   │   └── utils.ts        # 通用工具函数 (cn)
-│   └── server.ts           # 自定义服务端入口
-├── next.config.ts          # Next.js 配置
-├── package.json            # 项目依赖管理
-└── tsconfig.json           # TypeScript 配置
+│   ├── app/
+│   │   ├── globals.css        # 全局样式与主题变量（含 brand 自定义色）
+│   │   ├── layout.tsx         # 根布局（ThemeProvider + Header + Footer）
+│   │   ├── page.tsx           # 首页（客户端组件，含分类筛选）
+│   │   ├── not-found.tsx      # 404 页面
+│   │   └── article/[id]/
+│   │       └── page.tsx       # 文章详情页（服务端组件）
+│   ├── components/
+│   │   ├── ui/                # shadcn/ui 组件库
+│   │   ├── header.tsx         # 顶栏导航（搜索/暗色切换/移动端菜单）
+│   │   ├── footer.tsx         # 页脚
+│   │   ├── hero-section.tsx   # 首页 Hero 精选区（1 主 + 2 副头条）
+│   │   ├── news-card.tsx      # 新闻卡片（default/compact 两种变体）
+│   │   ├── category-tabs.tsx  # 分类标签切换栏
+│   │   ├── sidebar.tsx        # 侧栏（热门/标签/订阅）
+│   │   ├── theme-provider.tsx # 暗色模式 Context Provider
+│   │   └── theme-toggle.tsx   # 暗色切换按钮
+│   └── lib/
+│       ├── data.ts            # 模拟数据层（articles + 查询函数）
+│       └── utils.ts           # 通用工具函数 (cn)
+├── DESIGN.md                  # 设计规范
+└── package.json
 ```
 
-- 项目文件（如 app 目录、pages 目录、components 等）默认初始化到 `src/` 目录下。
+## 构建与测试命令
 
-## 包管理规范
+- 开发启动: `pnpm run dev`
+- 类型检查: `pnpm run ts-check`
+- Lint: `pnpm run lint`
+- 构建: `pnpm run build`
+- 生产启动: `pnpm run start`
 
-**仅允许使用 pnpm** 作为包管理器，**严禁使用 npm 或 yarn**。
-**常用命令**：
-- 安装依赖：`pnpm add <package>`
-- 安装开发依赖：`pnpm add -D <package>`
-- 安装所有依赖：`pnpm install`
-- 移除依赖：`pnpm remove <package>`
+## 代码风格指南
 
-## 开发规范
+- 严格 TypeScript，禁止隐式 `any` 和 `as any`
+- 使用 shadcn/ui 组件和风格规范
+- 自定义颜色通过 CSS 变量 `--brand` / `--brand-foreground` 定义，Tailwind 中使用 `text-brand` / `bg-brand` 等类名
+- 客户端交互组件需添加 `'use client'` 指令
+- 页面级组件优先使用服务端组件，交互逻辑下沉到子组件
 
-### 编码规范
+## 数据层说明
 
-- 默认按 TypeScript `strict` 心智写代码；优先复用当前作用域已声明的变量、函数、类型和导入，禁止引用未声明标识符或拼错变量名。
-- 禁止隐式 `any` 和 `as any`；函数参数、返回值、解构项、事件对象、`catch` 错误在使用前应有明确类型或先完成类型收窄，并清理未使用的变量和导入。
+- `src/lib/data.ts` 包含 12 篇模拟文章数据和查询函数
+- 分类枚举: `Category = 'all' | 'llm' | 'image-gen' | 'coding' | 'productivity' | 'industry'`
+- 主要函数: `getArticleById`, `getArticlesByCategory`, `getFeaturedArticles`, `getTrendingArticles`, `getRelatedArticles`
 
-### next.config 配置规范
+## 主题系统
 
-- 配置的路径不要写死绝对路径，必须使用 path.resolve(__dirname, ...)、import.meta.dirname 或 process.cwd() 动态拼接。
+- 通过 `ThemeProvider` + `useTheme` Hook 管理暗色模式
+- 主题存储在 `localStorage('theme')`
+- CSS 变量定义在 `globals.css` 的 `:root` 和 `.dark` 选择器中
+- 品牌/强调色使用独立 `--brand` / `--brand-foreground` 变量
 
-### Hydration 问题防范
+## 常见问题修复
 
-1. 严禁在 JSX 渲染逻辑中直接使用 typeof window、Date.now()、Math.random() 等动态数据。**必须使用 'use client' 并配合 useEffect + useState 确保动态内容仅在客户端挂载后渲染**；同时严禁非法 HTML 嵌套（如 <p> 嵌套 <div>）。
-2. **禁止使用 head 标签**，优先使用 metadata，详见文档：https://nextjs.org/docs/app/api-reference/functions/generate-metadata
-   1. 三方 CSS、字体等资源可在 `globals.css` 中顶部通过 `@import` 引入或使用 next/font
-   2. preload, preconnect, dns-prefetch 通过 ReactDOM 的 preload、preconnect、dns-prefetch 方法引入
-   3. json-ld 可阅读 https://nextjs.org/docs/app/guides/json-ld
-
-## UI 设计与组件规范 (UI & Styling Standards)
-
-- 模板默认预装核心组件库 `shadcn/ui`，位于`src/components/ui/`目录下
-- Next.js 项目**必须默认**采用 shadcn/ui 组件、风格和规范，**除非用户指定用其他的组件和规范。**
+- Hydration 错误: 避免在服务端渲染中使用 `typeof window`、`Date.now()` 等，需用 `useEffect` + `useState` 确保仅客户端执行
+- ThemeProvider context 丢失: 确保 `useTheme` 仅在 ThemeProvider 子树内使用，且 Provider 始终包裹 children（不要在未挂载时跳过 Provider）
